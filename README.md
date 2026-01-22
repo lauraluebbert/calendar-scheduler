@@ -1,8 +1,14 @@
 # Calendar Scheduler
 
+<p align="center">
+  <img src="docs/icon.png" alt="Calendar Scheduler Icon" width="200">
+</p>
+
 A desktop app that finds available meeting times across multiple Google Calendars. Perfect for scheduling meetings with colleagues when you need to find times that work for everyone.
 
-![Calendar Scheduler Main Screen](screenshots/calendar-selection.png)
+**Now with AI Mode** - Uses Claude to intelligently recommend the best meeting slots based on your calendar context.
+
+![Calendar Scheduler Main Screen](docs/screenshots/main-screen.png)
 
 ## Features
 
@@ -10,9 +16,42 @@ A desktop app that finds available meeting times across multiple Google Calendar
 - **Multi-Calendar Support** - Select multiple calendars to find times when everyone is free
 - **Customizable Time Windows** - Set date range, meeting duration, and working hours
 - **Smart Availability Detection** - Automatically finds gaps in busy schedules
+- **AI-Powered Recommendations** - Get intelligent suggestions for optimal meeting times
 - **Easy Copy & Paste** - Copy available times in plain text or Markdown format
 
-![Available Time Slots](screenshots/time-slots.png)
+## AI Mode
+
+Calendar Scheduler includes an optional AI Mode that uses Anthropic's Claude to analyze your available time slots and recommend the best options.
+
+![AI Slots View](docs/screenshots/ai-slots.png)
+
+### How It Works
+
+When AI Mode is enabled, the app:
+1. Analyzes your available time slots
+2. Considers your existing calendar events for context
+3. Scores each slot based on scheduling best practices
+4. Highlights top recommendations with an "AI Pick" badge
+
+### AI Scoring Criteria
+
+The AI considers factors like:
+- **Meeting clustering** - Groups meetings together to preserve focus time
+- **Back-to-back awareness** - Avoids slots right after intensive meetings
+- **Work patterns** - Prefers morning slots for focused meetings
+- **Transition time** - Allows buffer between meetings
+- **Energy levels** - Avoids post-lunch slots for important meetings
+
+### Custom Preferences
+
+You can customize the AI's priorities in settings:
+
+![AI Settings](docs/screenshots/ai-settings.png)
+
+Examples of custom preferences:
+- "Prefer afternoon slots for external meetings"
+- "Avoid Mondays entirely"
+- "Cluster all meetings before noon"
 
 ## Installation
 
@@ -21,6 +60,7 @@ A desktop app that finds available meeting times across multiple Google Calendar
 - macOS (Apple Silicon or Intel)
 - Node.js 18+ and npm
 - A Google Cloud Project with Calendar API enabled
+- (Optional) An Anthropic API key for AI features
 
 ### 1. Clone the Repository
 
@@ -50,7 +90,14 @@ npm install
 
 > **Note:** While your app is in "Testing" mode in Google Cloud, you'll need to add your Google account as a test user under OAuth consent screen → Test users.
 
-### 3. Build and Run
+### 3. (Optional) Set Up AI Mode
+
+1. Get an API key from [console.anthropic.com](https://console.anthropic.com/)
+2. Open the app and click the gear icon next to "AI Mode"
+3. Enter your API key and save
+4. Toggle AI Mode on to enable intelligent recommendations
+
+### 4. Build and Run
 
 #### Development Mode
 
@@ -69,10 +116,12 @@ The built app will be in `release/mac-arm64/Calendar Scheduler.app`. You can dra
 ## Usage
 
 1. **Sign In** - Click "Sign in with Google" and authorize the app
-2. **Select Calendars** - Choose which calendars to check for availability
-3. **Set Time Window** - Pick your date range, meeting duration, and working hours
-4. **Find Times** - Click "Find Available Times" to see open slots
-5. **Copy & Share** - Select the times that work and copy them to paste in an email
+2. **Enable AI Mode** (optional) - Configure your Anthropic API key in settings
+3. **Select Calendars** - Choose which calendars to check for availability
+4. **Set Time Window** - Pick your date range, meeting duration, and working hours
+5. **Find Times** - Click "Find Available Times" to see open slots
+6. **Review AI Picks** - Slots with high AI scores show an "AI Pick" badge
+7. **Copy & Share** - Select the times that work and copy them to paste in an email
 
 ## Output Format
 
@@ -105,6 +154,7 @@ When copying times, you can choose between:
 - **Vite** - Build tool
 - **Tailwind CSS** - Styling
 - **Google APIs** - Calendar integration
+- **Anthropic Claude** - AI recommendations
 
 ## Troubleshooting
 
@@ -119,6 +169,11 @@ Since the app isn't signed with an Apple Developer certificate, macOS may show a
 
 ### Calendar not showing up
 Make sure the calendar is visible in your Google Calendar. The app can only see calendars that you have access to.
+
+### AI Mode not working
+- Verify your Anthropic API key is correct in settings
+- Use the "Test Connection" button to verify the key works
+- Check that AI Mode is toggled on
 
 ## License
 

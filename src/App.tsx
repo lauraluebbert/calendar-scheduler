@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
-import { addDays } from 'date-fns'
+import { addDays, format } from 'date-fns'
 import { Login } from './components/Login'
 import { CalendarPicker } from './components/CalendarPicker'
 import { TimeWindow } from './components/TimeWindow'
 import { Suggestions } from './components/Suggestions'
 import { CopyButton } from './components/CopyButton'
+import { AIToggle } from './components/AIToggle'
+import { AISettings } from './components/AISettings'
 import {
   checkAuthentication,
   signIn,
@@ -13,11 +15,18 @@ import {
   getCalendarList,
   getFreeBusy
 } from './lib/calendar-api'
+import {
+  isAIConfigured,
+  getAIConfig,
+  setAIConfig,
+  analyzeSlots,
+  getCalendarEvents
+} from './lib/ai-api'
 import { findAvailableSlots } from './lib/availability'
 import type {
   UserInfo,
   CalendarInfo,
-  TimeSlot,
+  EnhancedTimeSlot,
   TimeWindow as TimeWindowType
 } from './types'
 
@@ -33,13 +42,19 @@ function App() {
     workingHoursStart: 9,
     workingHoursEnd: 17
   })
-  const [availableSlots, setAvailableSlots] = useState<TimeSlot[]>([])
-  const [selectedSlots, setSelectedSlots] = useState<TimeSlot[]>([])
+  const [enhancedSlots, setEnhancedSlots] = useState<EnhancedTimeSlot[]>([])
+  const [selectedSlots, setSelectedSlots] = useState<EnhancedTimeSlot[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [isInitializing, setIsInitializing] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [credentialsLocation, setCredentialsLocation] = useState<string | null>(null)
   const [oauthReady, setOauthReady] = useState(true)
+
+  // AI Mode state
+  const [aiEnabled, setAiEnabled] = useState(false)
+  const [aiConfigured, setAiConfigured] = useState(false)
+  const [isAIAnalyzing, setIsAIAnalyzing] = useState(false)
+  const [showAISettings, setShowAISettings] = useState(false)
 
   // Check authentication status on mount
   useEffect(() => {
@@ -49,6 +64,14 @@ function App() {
         const status = await window.electronAPI.app.getStatus()
         setCredentialsLocation(status.credentialsLocation)
         setOauthReady(status.oauthInitialized)
+
+        // Check AI configuration
+        const configured = await isAIConfigured()
+        setAiConfigured(configured)
+        if (configured) {
+          const config = await getAIConfig()
+          setAiEnabled(config?.enabled ?? false)
+        }
 
         if (!status.oauthInitialized) {
           setIsInitializing(false)
@@ -113,7 +136,7 @@ function App() {
     setUser(null)
     setCalendars([])
     setSelectedCalendarIds([])
-    setAvailableSlots([])
+    setEnhancedSlots([])
     setSelectedSlots([])
   }, [])
 
@@ -125,7 +148,7 @@ function App() {
 
     setIsLoading(true)
     setError(null)
-    setAvailableSlots([])
+    setEnhancedSlots([])
     setSelectedSlots([])
 
     try {
@@ -136,16 +159,80 @@ function App() {
       )
 
       const slots = findAvailableSlots(busyData, timeWindow)
-      setAvailableSlots(slots)
+
+      // If AI is enabled, analyze the slots
+      if (aiEnabled && aiConfigured && slots.length > 0) {
+        setIsAIAnalyzing(true)
+        try {
+          // Fetch calendar events for context
+          const events = await getCalendarEvents(
+            selectedCalendarIds,
+            timeWindow.startDate,
+            timeWindow.endDate
+          )
+
+          // Prepare slots for AI analysis
+          const slotsForAI = slots.map((slot, index) => ({
+            index,
+            start: format(slot.start, 'h:mm a'),
+            end: format(slot.end, 'h:mm a'),
+            dayOfWeek: format(slot.start, 'EEEE, MMM d')
+          }))
+
+          // Prepare events for context
+          const eventsForAI = events.map(event => ({
+            title: event.title,
+            start: event.start,
+            end: event.end
+          }))
+
+          const result = await analyzeSlots({
+            slots: slotsForAI,
+            existingEvents: eventsForAI
+          })
+
+          if (result.success) {
+            // Create enhanced slots with AI data
+            // Only mark as "AI Recommended" if score is 85 or higher
+            const enhanced: EnhancedTimeSlot[] = slots.map((slot, index) => {
+              const scoreData = result.scores.find(s => s.slotIndex === index)
+              const score = scoreData?.score ?? 0
+              const isRecommended = score >= 85
+
+              return {
+                ...slot,
+                aiScore: scoreData?.score,
+                aiReason: scoreData?.reason,
+                isAIRecommended: isRecommended
+              }
+            })
+
+            setEnhancedSlots(enhanced)
+          } else {
+            // AI failed, just use regular slots
+            console.error('AI analysis failed:', result.error)
+            setEnhancedSlots(slots.map(slot => ({ ...slot })))
+          }
+        } catch (aiErr) {
+          console.error('AI analysis error:', aiErr)
+          // Fall back to regular slots on error
+          setEnhancedSlots(slots.map(slot => ({ ...slot })))
+        } finally {
+          setIsAIAnalyzing(false)
+        }
+      } else {
+        // No AI, just use regular slots as enhanced
+        setEnhancedSlots(slots.map(slot => ({ ...slot })))
+      }
     } catch (err) {
       console.error('Error finding times:', err)
       setError('Failed to fetch calendar data. Please try again.')
     } finally {
       setIsLoading(false)
     }
-  }, [selectedCalendarIds, timeWindow])
+  }, [selectedCalendarIds, timeWindow, aiEnabled, aiConfigured])
 
-  const handleSlotToggle = useCallback((slot: TimeSlot) => {
+  const handleSlotToggle = useCallback((slot: EnhancedTimeSlot) => {
     setSelectedSlots(prev => {
       const exists = prev.some(
         s => s.start.getTime() === slot.start.getTime() && s.end.getTime() === slot.end.getTime()
@@ -159,6 +246,19 @@ function App() {
         return [...prev, slot].sort((a, b) => a.start.getTime() - b.start.getTime())
       }
     })
+  }, [])
+
+  const handleAIToggle = useCallback(async (enabled: boolean) => {
+    setAiEnabled(enabled)
+    // Persist the enabled state
+    const config = await getAIConfig()
+    if (config) {
+      await setAIConfig({ ...config, enabled })
+    }
+  }, [])
+
+  const handleAIConfigChange = useCallback((configured: boolean) => {
+    setAiConfigured(configured)
   }, [])
 
   if (isInitializing) {
@@ -225,6 +325,13 @@ function App() {
           <div className="space-y-4">
             <Login user={user} onSignIn={handleSignIn} onSignOut={handleSignOut} />
 
+            <AIToggle
+              enabled={aiEnabled}
+              configured={aiConfigured}
+              onToggle={handleAIToggle}
+              onOpenSettings={() => setShowAISettings(true)}
+            />
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <CalendarPicker
                 calendars={calendars}
@@ -245,10 +352,12 @@ function App() {
             </div>
 
             <Suggestions
-              slots={availableSlots}
+              slots={enhancedSlots}
               selectedSlots={selectedSlots}
               onSlotToggle={handleSlotToggle}
               isLoading={isLoading}
+              aiEnabled={aiEnabled}
+              isAIAnalyzing={isAIAnalyzing}
             />
 
             {selectedSlots.length > 0 && (
@@ -256,6 +365,12 @@ function App() {
                 <CopyButton slots={selectedSlots} />
               </div>
             )}
+
+            <AISettings
+              isOpen={showAISettings}
+              onClose={() => setShowAISettings(false)}
+              onConfigChange={handleAIConfigChange}
+            />
           </div>
         )}
 

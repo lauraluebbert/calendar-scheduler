@@ -8,8 +8,16 @@ import {
   getUserInfo,
   getCalendarList,
   getFreeBusy,
+  getCalendarEvents,
   getCredentialsLocation
 } from './google-auth'
+import {
+  isAIConfigured,
+  getAIConfig,
+  setAIConfig,
+  testConnection,
+  analyzeSlots
+} from './ai-service'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -99,4 +107,34 @@ ipcMain.handle('app:getStatus', () => {
     oauthInitialized,
     credentialsLocation: getCredentialsLocation()
   }
+})
+
+// IPC Handlers - Calendar Events (for AI context)
+ipcMain.handle('calendar:getEvents', async (_event, calendarIds: string[], timeMin: string, timeMax: string) => {
+  return await getCalendarEvents(calendarIds, timeMin, timeMax)
+})
+
+// IPC Handlers - AI
+ipcMain.handle('ai:isConfigured', () => {
+  return isAIConfigured()
+})
+
+ipcMain.handle('ai:getConfig', () => {
+  return getAIConfig()
+})
+
+ipcMain.handle('ai:setConfig', (_event, config: { apiKey: string; enabled: boolean }) => {
+  setAIConfig(config)
+})
+
+ipcMain.handle('ai:testConnection', async () => {
+  return await testConnection()
+})
+
+ipcMain.handle('ai:analyzeSlots', async (_event, context: {
+  slots: Array<{ index: number; start: string; end: string; dayOfWeek: string }>
+  existingEvents: Array<{ title: string; start: string; end: string }>
+  meetingContext?: string
+}) => {
+  return await analyzeSlots(context)
 })

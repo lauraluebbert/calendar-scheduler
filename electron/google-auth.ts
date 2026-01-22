@@ -255,3 +255,61 @@ export async function getFreeBusy(
     return {}
   }
 }
+
+export async function getCalendarEvents(
+  calendarIds: string[],
+  timeMin: string,
+  timeMax: string
+): Promise<Array<{ title: string; start: string; end: string }>> {
+  if (!oauth2Client || !isAuthenticated()) {
+    return []
+  }
+
+  try {
+    const calendar = google.calendar({ version: 'v3', auth: oauth2Client })
+    const allEvents: Array<{ title: string; start: string; end: string }> = []
+
+    // Fetch events from each calendar
+    for (const calendarId of calendarIds) {
+      try {
+        const { data } = await calendar.events.list({
+          calendarId,
+          timeMin,
+          timeMax,
+          singleEvents: true,
+          orderBy: 'startTime',
+          maxResults: 50 // Limit to avoid too much data
+        })
+
+        if (data.items) {
+          for (const event of data.items) {
+            // Skip events without a summary (title)
+            if (!event.summary) continue
+
+            const start = event.start?.dateTime || event.start?.date || ''
+            const end = event.end?.dateTime || event.end?.date || ''
+
+            if (start && end) {
+              allEvents.push({
+                title: event.summary,
+                start,
+                end
+              })
+            }
+          }
+        }
+      } catch (calErr) {
+        // Log but continue with other calendars
+        console.error(`Error fetching events from calendar ${calendarId}:`, calErr)
+      }
+    }
+
+    // Sort by start time
+    allEvents.sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
+
+    return allEvents
+  } catch (err) {
+    console.error('Error fetching calendar events:', err)
+    return []
+  }
+}
