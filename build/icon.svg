@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4285F4"/>
+      <stop offset="100%" style="stop-color:#1a73e8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background rounded rectangle -->
+  <rect x="64" y="64" width="896" height="896" rx="180" ry="180" fill="url(#bg)"/>
+
+  <!-- Calendar body -->
+  <rect x="160" y="240" width="704" height="624" rx="40" ry="40" fill="white"/>
+
+  <!-- Calendar header -->
+  <rect x="160" y="240" width="704" height="140" rx="40" ry="40" fill="#ea4335"/>
+  <rect x="160" y="320" width="704" height="60" fill="#ea4335"/>
+
+  <!-- Calendar rings -->
+  <rect x="280" y="180" width="48" height="120" rx="24" fill="#5f6368"/>
+  <rect x="696" y="180" width="48" height="120" rx="24" fill="#5f6368"/>
+
+  <!-- Calendar grid lines -->
+  <line x1="160" y1="520" x2="864" y2="520" stroke="#e0e0e0" stroke-width="4"/>
+  <line x1="160" y1="660" x2="864" y2="660" stroke="#e0e0e0" stroke-width="4"/>
+  <line x1="395" y1="380" x2="395" y2="864" stroke="#e0e0e0" stroke-width="4"/>
+  <line x1="630" y1="380" x2="630" y2="864" stroke="#e0e0e0" stroke-width="4"/>
+
+  <!-- Checkmark for selected date -->
+  <circle cx="512" cy="590" r="80" fill="#34a853"/>
+  <path d="M 460 590 L 495 625 L 570 550" stroke="white" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
