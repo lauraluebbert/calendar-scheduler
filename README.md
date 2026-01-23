@@ -4,9 +4,7 @@
   <img src="docs/icon.png" alt="Calendar Scheduler Icon" width="200">
 </p>
 
-A desktop app that finds available meeting times across multiple Google Calendars. Perfect for scheduling meetings with colleagues when you need to find times that work for everyone.
-
-**Now with AI Mode** - Uses Claude to intelligently recommend the best meeting slots based on your calendar context.
+A desktop app that finds available meeting times across multiple Google Calendars. Perfect for scheduling meetings with external collaborators that include several internal colleagues.
 
 ![Calendar Scheduler Main Screen](docs/screenshots/main-screen.png)
 
